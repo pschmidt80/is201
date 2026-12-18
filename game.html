@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Field Goal Challenge</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10243c;color:#fff;font:17px/1.5 system-ui,sans-serif}main{max-width:42rem;margin:auto;padding:1.2rem}a{color:#bce0ff}h1{line-height:1.08}fieldset{border:1px solid #496781;border-radius:1rem;padding:1rem}label{display:block;margin:.6rem 0}input{width:100%;display:block;accent-color:#83c7ff}button{font:inherit;font-weight:bold;padding:.62rem 1rem;background:#ffd36f;color:#10243c;border:0;border-radius:.55rem;margin:.6rem .4rem .2rem 0}button:disabled{opacity:.52}.score{display:flex;flex-wrap:wrap;gap:1rem;padding:.7rem;background:#1c405e;border-radius:.7rem}.field{background:#146a45;border:2px solid #d1efe0;border-radius:1rem;margin:1rem 0;height:145px;display:grid;place-items:center}.posts{width:100px;height:60px;border:6px solid #ffd36f;border-top:0;position:relative}.posts:after{content:"";position:absolute;width:6px;height:32px;bottom:-36px;left:calc(50% - 3px);background:#ffd36f}#result{min-height:3rem}
+</style></head><body><main>
+<nav><a href="index.html">Portfolio</a></nav>
+<h1>Field Goal Challenge</h1><p>Kick five field goals. Aim opposite the wind and use more power as the distance increases.</p>
+<div class="score" aria-label="Scoreboard"><span id="round"></span><span id="score"></span><span id="best"></span></div>
+<div class="field" aria-hidden="true"><div class="posts"></div></div>
+<p id="conditions"></p>
+<fieldset><legend>Set your kick</legend>
+<label for="aim">Aim (left −10, right +10): <output id="aim-value" for="aim">0</output></label><input id="aim" type="range" min="-10" max="10" value="0">
+<label for="power">Power: <output id="power-value" for="power">65</output>%</label><input id="power" type="range" min="0" max="100" value="65">
+<button type="button" id="kick">Kick</button><button type="button" id="restart">Restart</button></fieldset>
+<p id="result" role="status" aria-live="polite"></p>
+</main><script>
+const get=id=>document.getElementById(id), distances=[25,34,41,49,57];
+let round=0,made=0,best=0,winds=[];
+try{best=Number(localStorage.getItem('field-goal-best'))||0}catch{}
+function wind(){return Math.floor(Math.random()*11)-5}
+function display(){
+  get('round').textContent='Kick '+Math.min(round+1,5)+' / 5';
+  get('score').textContent='Made: '+made;
+  get('best').textContent='Best: '+best+' / 5';
+  get('kick').disabled=round===5;
+  const w=winds[round];
+  get('conditions').textContent=round===5?'Round complete. Restart to play again.':distances[round]+' yards · '+(w?'Wind pushes '+Math.abs(w)+' '+(w<0?'left':'right'):'No wind');
+}
+function restart(){round=0;made=0;winds=distances.map(wind);get('result').textContent='';display()}
+for(const id of ['aim','power'])get(id).addEventListener('input',()=>get(id+'-value').value=get(id).value);
+get('kick').addEventListener('click',()=>{
+  if(round>=5)return;
+  const aim=Number(get('aim').value)+winds[round],power=Number(get('power').value),minimum=Math.ceil(18+1.4*distances[round]);
+  const message=power<minimum?'Short. Use more power on longer kicks.':Math.abs(aim)>2?'Wide '+(aim<0?'left':'right')+'. Aim against the wind.':'Good! Three points.';
+  if(power>=minimum&&Math.abs(aim)<=2)made++;
+  round++;
+  if(round===5&&made>best){best=made;try{localStorage.setItem('field-goal-best',String(best))}catch{}}
+  get('result').textContent=message+(round===5?' Final: '+made+' of 5.':'');display();
+});
+get('restart').addEventListener('click',restart);restart();
+</script></body></html>
